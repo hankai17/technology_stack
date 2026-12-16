@@ -35,12 +35,14 @@ fn test_move2() {           //  裸指针 *const T / *mut T —— Copy（赋值
     let m3 = m;                // ✓ m 还能用
 }
 
-fn test_move3() {               // 可变引用 &mut T —— 不是 Copy（赋值 = move）
+fn test_move3() {               // 可变引用 &mut T —— move （赋值 = move）
     let mut s = String::from("hi");
     let r = &mut s;            // r: &mut String
 
     let r2 = r;                // move：&mut 不是 Copy，所有权从 r 转到 r2
     // let r3 = r;             // ✗ error: use of moved value: `r`
+
+    //let &mut r2 = r;         // error 这种属于解引用 参考24.ref.rs
 
     r2.push_str("!");          // r2 现在是唯一的可变引用
 }

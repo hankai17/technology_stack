@@ -46,7 +46,7 @@ struct EditorState {
 
 fn update_row(mut state: &mut EditorState)  {
 	//let row = &state.file.row(0);         // failed
-	//let row = &state.file.row_mut(0);     // failed 变成了 &&mut Row 即外面又套了一层 &
+	//let row = &state.file.row_mut(0);     // failed 变成了 &&mut Row 即外面又套了一层 &   // 不是引用折叠成 &Row(不像c++中 右值引用折叠那样) 而是在外层套了一层不可变引用
 	let row = &mut state.file.row_mut(0);   // ok // &mut &mut
 	let row = state.file.row_mut(0);  		// ok row: &mut Row，直接重借用
 	row.insert(0, 'a');

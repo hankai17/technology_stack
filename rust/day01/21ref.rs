@@ -139,10 +139,10 @@ fn test_ref_fresh() {
     r = &y;             // r是可变的引用变量
     assert_eq!(*r, 20);
 }
-// let r = &x;	        引用变量不可变	    r不能换指向     x不能改值
-// let mut r = &x;	    引用变量可变	    r可以换指向	    x不能改值
-// let r = &mut x;	    可变引用	        r不能换指向	    x能改值
-// let mut r = &mut x;	可变引用变量	    r能换指向	    x能改值
+// let r = &x;	        引用变量r不可变	    r不能换指向     x不能改值
+// let mut r = &x;	    引用变量r可变	    r可以换指向	    x不能改值
+// let r = &mut x;	    (同上上)可变引用	        r不能换指向	    x能改值
+// let mut r = &mut x;	(同上上)可变引用变量	    r能换指向	    x能改值
 
 fn test_ref_ref() {
     struct Point {
