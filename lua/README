@@ -1,0 +1,36 @@
+# GC 双色标记法问题
+
+local root = {}
+
+do
+    local A = { name = "A" }
+    local B = { name = "B" }
+    local C = { name = "C" }
+    ------ 在 do end 之间任意时刻 STW A B C 均在根节点 均标黑
+    A.next = B
+    B.next = C
+    root.A = A
+end
+
+-- 此时 do 块结束，局部变量 A、B、C 出作用域，不再是根。
+-- 对象图是：
+-- root(根变量) -> root.A -> A -> B -> C
+
+时刻1:
+若此时 做渐进式(部分)GC 则扫根 root -> 发现 A，A 标黑，A 入队
+扫 A      -> 发现 B，B 标黑，B 入队
+时间片用完(渐进式)，GC 暂停，应用恢复
+
+若此时 做STW GC 则 A B C 均标黑
+
+时刻2:
+root.next = C;   // A.next = C，新增 A -> C
+B.next = null;   // 删除 B -> C
+
+很明显 渐进式GC 继续从B上扫描 B指向空的 所以把C给清理了
+STW 全黑 则不会回收C
+
+
+
+
+
