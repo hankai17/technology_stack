@@ -82,4 +82,11 @@ let r = &mut x; // r 类型：&mut Box<i32>
 let y = r;  // y 直接接收 r。 // &mut Box<i32> 不实现 Copy，因此发生 Move。 // y: &mut Box<i32> // 这里移动的是可变引用本身，不是 Box 内部的数据 // 移动的是 &mut Box<i32>，也就是引用本身
 
 
+////////////////////////////////////
+声明	        可以重新绑定变量	可以修改指向的对象
+let a: T	        否	                通常否
+let mut a: T	    是	                是
+let a: &T	        否	                通常否
+let a: &mut T	    否	                是
+let mut a: &mut T	是	                是
 
