@@ -227,7 +227,9 @@ typedef enum xqc_encrypt_level_s {
        Tengine 根据 DCID 中的 Worker 信息将报文分发至原 Worker。XQUIC 根据 CID 找到原连接，检测到客户端地址变化后发送 PATH_CHALLENGE，客户端返回 PATH_RESPONSE。验证成功后更新客户端地址，完成连接迁移。
     8. Worker 分流方式
        可通过用户态 Intercom(Tengine SO_REUSEPORT 后，每个 Worker 对应独立的 UDP Socket，由内核进行首次分流 所有 Worker 进程都可以接收 QUIC 报文，由收到报文的 Worker 判断是否需要转发给其他 Worker。) 实现跨进程转发，也可通过 原生nginx ReusePort eBPF 在内核态直接分流。
+    初始 DCID 决定连接在哪个 Worker 上建立，服务端生成的 CID 记录连接所在的实例及 Worker，使五元组发生变化后仍能找到原 QUIC 连接。
 
+xquic: 1.81已修复 混合后量子密钥交换算法 X25519Kyber768Draft00   一个 Initial 包放不下完整的 ClientHello，因此需要拆成两个包发送
 
 4.0 0-RTT
     0-RTT一般是新建链接时 产生新的id(packet级别) 导致会hash到错误的rs(这个新建链接之前的那个父链接所hash的rs)
