@@ -189,7 +189,7 @@ typedef enum xqc_encrypt_level_s {
             
 3.3 cid变化过程    
     c端产生 scid dcid
-    s端一般不做操作 但tengine中收到后会重置dcid(xqc_conn_server_create:xqc_generate_cid(cid_negotiate)调用上层回调 重新生成)  为何?
+    s端一般不做操作 但tengine中收到后会重置dcid(xqc_conn_server_create:xqc_generate_cid(cid_negotiate默认开启)调用上层回调 重新生成)
     即:
         <scid dcid> 首先根据dcid hash路由到某个worker   --- 因为这个dcid是客户端生成的 不符合"规范" 所以最终会随机路由到某个worker
         某个worker收到这个包<scid dcid>后 重置dcid 即变成<scid dcid1>  注意这个新dcid1中有诸多信息 其中包含有worker信息
@@ -209,6 +209,25 @@ typedef enum xqc_encrypt_level_s {
 
     dcid路由到worker其他方案
         reuseport_select_sock(确保内核>4.1) 中注册run_bpf 不使用默认的4元组计算 而用上层的dcid计算得到sk
+
+
+    1. 初始建连
+       客户端生成 SCID 和初始 DCID（ODCID）。LB 按正常调度策略选择 Tengine 实例，Tengine 根据 DCID 将报文分配至对应 Worker。
+    2. CID 协商
+       Worker 调用 xqc_conn_server_create 创建连接。开启 cid_negotiate 后，通过 xqc_generate_cid 回调生成包含实例 IP、Port、Worker 等加密信息的服务端 SCID。
+    3. CID 更新
+       服务端保留 ODCID 映射以处理 Initial 重传，同时通过 Initial 报文将新 SCID 返回客户端。客户端将其作为后续报文的 DCID。
+    4. 备用 CID 签发
+       握手确认后，服务端通过 xqc_conn_try_add_new_conn_id 生成备用 CID，并通过 NEW_CONNECTION_ID 帧下发给客户端。
+    5. 主动连接迁移
+       当用户从 Wi-Fi 切换至 5G 时，客户端 IP、端口发生变化。在允许主动迁移的情况下，客户端选择备用 CID 作为新路径的 DCID，可通过 PATH_CHALLENGE 探测新路径或直接发送业务数据。由于复用原 QUIC 连接及 1-RTT 密钥，无需重新握手，因此发送的是短首部报文。
+    6. LB 路由恢复
+       LB 收到短首部报文后，由于五元组发生变化，原 Session 未命中。此时解密 DCID，获取原 Tengine 实例的 IP 和 Port，校验后建立新 Session。后续报文直接通过新 Session 转发，无需重复解密 CID。
+    7. Worker 分流及路径验证
+       Tengine 根据 DCID 中的 Worker 信息将报文分发至原 Worker。XQUIC 根据 CID 找到原连接，检测到客户端地址变化后发送 PATH_CHALLENGE，客户端返回 PATH_RESPONSE。验证成功后更新客户端地址，完成连接迁移。
+    8. Worker 分流方式
+       可通过用户态 Intercom(Tengine SO_REUSEPORT 后，每个 Worker 对应独立的 UDP Socket，由内核进行首次分流 所有 Worker 进程都可以接收 QUIC 报文，由收到报文的 Worker 判断是否需要转发给其他 Worker。) 实现跨进程转发，也可通过 原生nginx ReusePort eBPF 在内核态直接分流。
+
 
 4.0 0-RTT
     0-RTT一般是新建链接时 产生新的id(packet级别) 导致会hash到错误的rs(这个新建链接之前的那个父链接所hash的rs)
