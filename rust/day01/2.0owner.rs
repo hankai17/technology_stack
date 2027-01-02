@@ -104,16 +104,21 @@ struct S<'a> {
 
 impl<'a> S<'a> {
     fn getx(&mut self) -> &mut String {
-        //&mut *self.x          // Ok
         self.x                  // Ok // 返回它，只是复制引用，没有 Move 所有权
+                                // 等价于 &mut *self.x  即隐式可变再借用（Implicit Reborrow eg: 3.0ref.rs）
+                                // 返回后 self.x 被冻结，必须等再借用结束后才能使用。
     }
     /*
     fn gety(&mut self) -> String {
                                 // cannot move out of `self.y` which is behind a mutable reference
         self.y // Err           // leaving the original struct in a partial state 
                                 // &mut self的意思是 能可变引用(整个)自身 而这里把y成员(非整个)move(所有权转移)走了
+                                // self.y 是一个拥有所有权的 String，返回它需要 Move，而你只有 &mut self，没有结构体的所有权
     }
     */
+    fn gety(&mut self) -> &mut String {
+        &mut self.y  // ✅
+    }
 }
 
 fn main() {

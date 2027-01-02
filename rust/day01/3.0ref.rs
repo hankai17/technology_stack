@@ -62,6 +62,30 @@ fn ref_move_reborrow() {
     say_hello(y);        // 再次 reborrow 为共享引用。
 }
 
+{
+    let mut a = 10;
+    let x = &mut a;
+    let y: &mut i32 = x;  // 隐式再借用
+    *y += 1;
+    *x += 1;              // ✅
+}
+
+{
+    let mut a = 10;
+    let x = &mut a;
+    let y = x;            // Move
+    *y += 1;
+    *x += 1;              // ❌ x 已被移动
+}
+
+写法	                行为
+let y = x;	            Move
+let y: &mut i32 = x;	隐式再借用
+let y = &mut *x;	    显式再借用
+fn foo(v: &mut i32)     调用 foo(x)	隐式再借用
+fn foo<T>(v: T)         调用 foo(x)	Move
+fn getx(&mut self) -> &mut String { self.x }	隐式再借用
+
 fn test_ref() {         // 引用基本用法
     let mut t = Table::new();
     t.insert(
